@@ -1,7 +1,8 @@
-name: Dependency Review
+name: Dependency review
 
 on:
   pull_request:
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -9,13 +10,22 @@ permissions:
 
 jobs:
   dependency-review:
+    name: Dependency Review
     runs-on: ubuntu-latest
     continue-on-error: true
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
 
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
         with:
-          fail-on-severity: high
+          egress-policy: audit
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v5
+        with:
+          # Policy (fail-on-severity, comment-summary-in-pr, deny-licenses)
+          # is defined in .github/dependency-review-config.yml.
+          config-file: .github/dependency-review-config.yml

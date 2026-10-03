@@ -35,4 +35,12 @@ export default {
 			);
 		}
 	},
+	async scheduled(
+		_controller: ScheduledController,
+		env: WorkerEnv,
+	): Promise<void> {
+		await env.MY_WORKFLOW.create({
+			params: { timestamp: Date.now() },
+		});
+	},
 } satisfies ExportedHandler<WorkerEnv>;

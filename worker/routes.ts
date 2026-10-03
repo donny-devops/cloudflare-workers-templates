@@ -7,6 +7,12 @@ import {
 } from "./lib/constants";
 import { handleMcp } from "./lib/mcp";
 import {
+	instanceIdFromPath,
+	isNotFoundError,
+	parseApprovalPayload,
+	parseInstanceIdParam,
+} from "./validation";
+import {
 	healthResponse,
 	inboxStub,
 	recordInboxEvent,
@@ -68,19 +74,39 @@ export async function handleRequest(
 		return mailhook(request, env);
 	}
 
-	if (url.pathname === "/api/workflow/start" && request.method === "POST") {
+	if (url.pathname === "/api/workflow/start") {
+		if (request.method !== "POST") {
+			return methodNotAllowed("POST");
+		}
 		return startWorkflow(env);
 	}
 
 	if (url.pathname.startsWith("/api/workflow/status/")) {
-		return workflowStatus(env, url.pathname.split("/").pop());
+		if (request.method !== "GET") {
+			return methodNotAllowed("GET");
+		}
+		const instanceId = instanceIdFromPath(
+			url.pathname,
+			"/api/workflow/status/",
+		);
+		if (!instanceId) {
+			return json({ error: "Valid instance ID required" }, 400);
+		}
+		return workflowStatus(env, instanceId);
 	}
 
-	if (
-		url.pathname.startsWith("/api/workflow/event/") &&
-		request.method === "POST"
-	) {
-		return workflowEvent(request, env, url.pathname.split("/").pop());
+	if (url.pathname.startsWith("/api/workflow/event/")) {
+		if (request.method !== "POST") {
+			return methodNotAllowed("POST");
+		}
+		const instanceId = instanceIdFromPath(
+			url.pathname,
+			"/api/workflow/event/",
+		);
+		if (!instanceId) {
+			return json({ error: "Valid instance ID required" }, 400);
+		}
+		return workflowEvent(request, env, instanceId);
 	}
 
 	if (url.pathname === "/ws") {
@@ -293,16 +319,15 @@ async function startWorkflow(env: WorkerEnv): Promise<Response> {
 
 async function workflowStatus(
 	env: WorkerEnv,
-	instanceId: string | undefined,
+	instanceId: string,
 ): Promise<Response> {
-	if (!instanceId) {
-		return json({ error: "Instance ID required" }, 400);
-	}
-
 	try {
 		const instance = await env.MY_WORKFLOW.get(instanceId);
 		return json(await instance.status());
-	} catch {
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return json({ error: "Workflow instance not found" }, 404);
+		}
 		return json({ error: "Failed to get workflow status" }, 500);
 	}
 }
@@ -310,24 +335,31 @@ async function workflowStatus(
 async function workflowEvent(
 	request: Request,
 	env: WorkerEnv,
-	instanceId: string | undefined,
+	instanceId: string,
 ): Promise<Response> {
-	if (!instanceId) {
-		return json({ error: "Instance ID required" }, 400);
+	let body: unknown;
+	try {
+		body = await request.json();
+	} catch {
+		return json({ error: "Invalid JSON body" }, 400);
+	}
+
+	const payload = parseApprovalPayload(body);
+	if ("error" in payload) {
+		return json({ error: payload.error }, 400);
 	}
 
 	try {
-		const body = (await request.json()) as {
-			approved: boolean;
-			comment?: string;
-		};
 		const instance = await env.MY_WORKFLOW.get(instanceId);
 		await instance.sendEvent({
 			type: "user-approval",
-			payload: body,
+			payload,
 		});
 		return json({ success: true, message: "Event sent successfully" });
-	} catch {
+	} catch (error) {
+		if (isNotFoundError(error)) {
+			return json({ error: "Workflow instance not found" }, 404);
+		}
 		return json({ error: "Failed to send event" }, 500);
 	}
 }
@@ -337,9 +369,11 @@ async function websocket(
 	env: WorkerEnv,
 	url: URL,
 ): Promise<Response> {
-	const instanceId = url.searchParams.get("instanceId");
+	const instanceId = parseInstanceIdParam(url.searchParams.get("instanceId"));
 	if (!instanceId) {
-		return new Response("instanceId query parameter required", { status: 400 });
+		return new Response("Valid instanceId query parameter required", {
+			status: 400,
+		});
 	}
 
 	if (request.headers.get("Upgrade") !== "websocket") {
@@ -354,6 +388,10 @@ async function websocket(
 			status: 500,
 		});
 	}
+}
+
+function methodNotAllowed(allow: string): Response {
+	return json({ error: "Method not allowed" }, 405, { Allow: allow });
 }
 
 async function readLimitedBody(
