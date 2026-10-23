@@ -1,4 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
+import {
+	INBOX_LIMIT,
+	RATE_LIMIT_PER_MINUTE,
+	type InboxEvent,
+	type InboxStats,
+} from "./lib/constants";
+
+interface RateBucket {
+	windowStart: number;
+	count: number;
+}
 
 /**
  * WorkflowStatusDO - Durable Object for managing workflow state and WebSocket connections
@@ -8,6 +19,8 @@ import { DurableObject } from "cloudflare:workers";
  * - Track step statuses for a workflow instance
  * - Broadcast updates to all connected clients
  * - Provide RPC method for workflow to update step status
+ * - Store redacted webhook/mailhook inbox metadata on a separate named instance
+ *   (idFromName("global")) using inbox:* storage keys
  */
 export class WorkflowStatusDO extends DurableObject {
 	private stepStatuses: Map<string, string>;
@@ -96,6 +109,58 @@ export class WorkflowStatusDO extends DurableObject {
 		await this.ctx.storage.put("workflowStatus", this.workflowStatus);
 
 		this.broadcast(this.getStateMessage());
+	}
+
+	async record(event: InboxEvent): Promise<InboxEvent> {
+		const events = await this.readInboxEvents();
+		events.unshift(event);
+		await this.ctx.storage.put(
+			"inbox:events",
+			events.slice(0, INBOX_LIMIT),
+		);
+		return event;
+	}
+
+	async list(limit = 25): Promise<InboxEvent[]> {
+		const events = await this.readInboxEvents();
+		return events.slice(0, Math.max(1, Math.min(limit, INBOX_LIMIT)));
+	}
+
+	async stats(): Promise<InboxStats> {
+		const events = await this.readInboxEvents();
+		return {
+			total: events.length,
+			webhooks: events.filter((event) => event.kind === "webhook").length,
+			mailhooks: events.filter((event) => event.kind === "mailhook").length,
+			scans: events.filter((event) => event.kind === "scan").length,
+			secretFindings: events.reduce(
+				(sum, event) => sum + event.secretFindings,
+				0,
+			),
+		};
+	}
+
+	async allow(source: string, limit = RATE_LIMIT_PER_MINUTE): Promise<boolean> {
+		const key = `inbox:rl:${source}`;
+		const now = Date.now();
+		const bucket =
+			(await this.ctx.storage.get<RateBucket>(key)) ?? {
+				windowStart: now,
+				count: 0,
+			};
+
+		if (now - bucket.windowStart >= 60_000) {
+			bucket.windowStart = now;
+			bucket.count = 0;
+		}
+
+		bucket.count += 1;
+		await this.ctx.storage.put(key, bucket);
+		return bucket.count <= limit;
+	}
+
+	private async readInboxEvents(): Promise<InboxEvent[]> {
+		return (await this.ctx.storage.get<InboxEvent[]>("inbox:events")) ?? [];
 	}
 
 	/**

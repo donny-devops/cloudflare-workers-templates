@@ -2,52 +2,48 @@
 
 ## Supported Versions
 
-We actively maintain and provide security patches for the versions listed below. If you are running an unsupported version, please upgrade to the latest release before reporting an issue.
+Security updates are provided for the actively maintained `main` branch.
 
-The package version on `main` is `0.1.0` (release-please starting point). There is no `1.0.x` line yet.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x / `main` | :white_check_mark: |
-| < 0.1   | :x:                |
-
----
+| Version | Supported |
+| --- | --- |
+| `main` | Yes |
+| older snapshots | No |
 
 ## Reporting a Vulnerability
 
-We take the security of our templates and infrastructure code seriously. If you identify a security vulnerability or sensitive information exposure, please report it responsibly.
+Do not open public issues for Worker, webhook, mailhook, or secret-scanner vulnerabilities.
 
-### How to Report
-- **Do not** file a public GitHub issue, discussion, or pull request.
-- Submit a private report via **[GitHub Private Vulnerability Reporting](https://github.com/donny-devops/cloudflare-workers-templates/security/advisories/new)** (preferred).
-- Alternatively, email vulnerability details directly to **security@pipefish.io** with the subject line `[SECURITY] Cloudflare Workers Templates Vulnerability`.
+Report privately through GitHub private vulnerability reporting if enabled, or contact the maintainer directly.
 
-### What to Include
-To help us triage and validate your finding quickly, please include:
-- A clear description of the vulnerability and its potential impact.
-- Affected template(s), file paths, or deployment targets.
-- Step-by-step reproduction steps or a minimal proof-of-concept (PoC).
-- Any proposed remediation, patch, or mitigation steps.
+Please include:
 
----
+- affected route (`/webhooks/:source`, `/mailhooks`, `/mcp`, `/api/scan`, workflow APIs)
+- whether signature or token checks can be bypassed
+- logs with secrets removed
+- expected secure behavior
 
-## Response Timeline & Expectations
+## Scope
 
-* **Initial Response:** Within 48 hours acknowledging receipt of the report.
-* **Triage & Assessment:** Within 5 business days detailing reproduction status and severity classification.
-* **Resolution & Disclosure:** We aim to release a patched version within 14 days of triage. Coordinated public disclosure will be arranged once fixes are published.
+In scope:
 
----
+- webhook HMAC bypass or signature-replay gaps
+- mailhook bearer-token bypass
+- secret scanner false-negatives for documented credential patterns
+- Durable Object inbox storing raw secrets
+- missing security headers or overly broad CORS
+- CI/CD supply-chain and committed credentials
 
-## Scope & Guidelines
+Out of scope:
 
-* **In Scope:**
-  * Secrets or API key leakage in template defaults or CI/CD pipelines.
-  * Insecure header configurations, permissive CORS policies, or missing authentication middleware in templates.
-  * Insecure bindings (KV, D1, R2, Queues, Vectorize) vulnerable to injection or unauthorized access.
-  * Unauthenticated Worker routes (`/api/workflow/*`, `/ws`, `/health`) and the daily cron that starts workflow instances.
+- the demo workflow start API remaining unauthenticated (template default)
+- scanner-only findings without a practical exploit path
+- denial-of-service without realistic impact
 
-* **Out of Scope:**
-  * Theoretical attacks without a viable exploit path.
-  * Issues stemming from third-party Cloudflare platform outages or zero-days beyond worker script control.
-  * Automated scanner dumps without manual verification.
+## Secrets
+
+Required at deploy time, never committed:
+
+- `WEBHOOK_SECRET` — HMAC-SHA256 key for `/webhooks/:source`
+- `MAILHOOK_TOKEN` — bearer token for `POST /mailhooks`
+
+Copy `.dev.vars.example` to `.dev.vars` for local development. Rotate any value that appears in logs, tickets, or git history.

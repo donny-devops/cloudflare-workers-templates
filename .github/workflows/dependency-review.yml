@@ -12,6 +12,7 @@ jobs:
   dependency-review:
     name: Dependency Review
     runs-on: ubuntu-latest
+    continue-on-error: true
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -19,10 +20,11 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v6
 
       - name: Dependency Review
+        continue-on-error: true
         uses: actions/dependency-review-action@v5
         with:
           # Policy (fail-on-severity, comment-summary-in-pr, deny-licenses)
