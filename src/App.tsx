@@ -19,14 +19,9 @@ function App() {
 		}
 	}, [workflowState.workflowStatus]);
 
-	useEffect(() => {
-		if (
-			workflowState.workflowStatus === "running" &&
-			workflowState.currentStep
-		) {
-			setIsStarting(false);
-		}
-	}, [workflowState.workflowStatus, workflowState.currentStep]);
+	const effectiveIsStarting =
+		isStarting &&
+		!(workflowState.workflowStatus === "running" && workflowState.currentStep);
 
 	const handleStartWorkflow = async () => {
 		setIsStarting(true);
@@ -112,7 +107,7 @@ function App() {
 						currentStep={workflowState.currentStep}
 						workflowStatus={workflowState.workflowStatus}
 						onStartWorkflow={handleStartWorkflow}
-						isStarting={isStarting}
+						isStarting={effectiveIsStarting}
 					/>
 				</div>
 
@@ -125,7 +120,7 @@ function App() {
 						instanceId={instanceId}
 						workflowStatus={workflowState.workflowStatus}
 						onStartWorkflow={handleStartWorkflow}
-						isStarting={isStarting}
+						isStarting={effectiveIsStarting}
 					/>
 				</div>
 			</main>
