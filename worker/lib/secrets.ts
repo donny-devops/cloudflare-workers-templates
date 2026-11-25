@@ -50,17 +50,21 @@ const RULES: SecretRule[] = [
 	},
 ];
 
+const MAX_SCAN_CHARS = 1_000_000;
+
 export function scanForSecrets(text: string): SecretFinding[] {
-	if (!text) {
+	if (typeof text !== "string" || text.length === 0) {
 		return [];
 	}
+
+	const source = text.length > MAX_SCAN_CHARS ? text.slice(0, MAX_SCAN_CHARS) : text;
 
 	const findings: SecretFinding[] = [];
 	const seen = new Set<string>();
 
 	for (const rule of RULES) {
 		rule.pattern.lastIndex = 0;
-		for (const match of text.matchAll(rule.pattern)) {
+		for (const match of source.matchAll(rule.pattern)) {
 			const value = match[0];
 			const key = `${rule.kind}:${value}`;
 			if (seen.has(key)) {
