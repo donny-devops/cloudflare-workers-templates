@@ -49,20 +49,25 @@ export function parseApprovalPayload(
 		return { error: "approved must be a boolean" };
 	}
 
+	let comment: string | undefined;
 	if (record.comment !== undefined) {
-		if (
-			typeof record.comment !== "string" ||
-			record.comment.length > MAX_COMMENT_LENGTH
-		) {
+		if (typeof record.comment !== "string") {
+			return { error: "comment must be a string" };
+		}
+		const trimmed = record.comment.trim();
+		if (trimmed.length > MAX_COMMENT_LENGTH) {
 			return {
 				error: `comment must be a string of at most ${MAX_COMMENT_LENGTH} characters`,
 			};
+		}
+		if (trimmed.length > 0) {
+			comment = trimmed;
 		}
 	}
 
 	return {
 		approved: record.approved,
-		...(typeof record.comment === "string" ? { comment: record.comment } : {}),
+		...(comment ? { comment } : {}),
 	};
 }
 
