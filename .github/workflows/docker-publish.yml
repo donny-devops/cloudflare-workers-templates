@@ -1,11 +1,11 @@
 name: Build and Publish Docker Image
 
+# Version tags only, including the tag release-please pushes when it cuts a
+# release. The release event is not subscribed: it refers to the same tag and
+# would publish the image a second time. workflow_dispatch builds a sha tag
+# and does not move latest.
 on:
-  release:
-    types: [published]
   push:
-    branches:
-      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=sha,format=long
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
