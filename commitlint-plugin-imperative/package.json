@@ -1,0 +1,18 @@
+{
+  "name": "commitlint-plugin-imperative",
+  "version": "1.0.0",
+  "description": "Commitlint plugin with imperative-subject, issue-ref, and scope rules",
+  "main": "index.js",
+  "files": [
+    "index.js"
+  ],
+  "keywords": [
+    "commitlint",
+    "commitlint-plugin",
+    "conventional-commits"
+  ],
+  "peerDependencies": {
+    "@commitlint/lint": ">=17.0.0"
+  },
+  "license": "MIT"
+}
