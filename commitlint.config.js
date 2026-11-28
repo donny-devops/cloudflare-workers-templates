@@ -48,14 +48,28 @@ export default {
             'consider including an issue reference (e.g. "Fixes #123" or "#123") in the body or footer',
           ];
         },
+
+        /**
+         * Custom rule: require a scope for feat and fix commits.
+         */
+        'scope-required-for-feat-fix': (parsed) => {
+          if (['feat', 'fix'].includes(parsed.type) && !parsed.scope) {
+            return [
+              false,
+              'feat and fix commits must include a scope (e.g. feat(workflows): ... or fix(api): ...)',
+            ];
+          }
+          return [true];
+        },
       },
     },
   ],
 
   rules: {
     // Custom rules
-    'imperative-subject': [2, 'always'],       // error
-    'require-issue-ref': [1, 'always'],        // warning only
+    'imperative-subject': [2, 'always'],              // error
+    'require-issue-ref': [1, 'always'],               // warning only
+    'scope-required-for-feat-fix': [2, 'always'],     // error
 
     // Length
     'header-max-length': [2, 'always', 100],
