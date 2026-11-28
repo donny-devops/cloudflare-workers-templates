@@ -67,7 +67,7 @@ describe("parseApprovalPayload", () => {
 			error: "approved must be a boolean",
 		});
 		expect(parseApprovalPayload({ approved: true, comment: 1 })).toEqual({
-			error: "comment must be a string of at most 500 characters",
+			error: "comment must be a string",
 		});
 		expect(
 			parseApprovalPayload({ approved: true, comment: "x".repeat(501) }),
