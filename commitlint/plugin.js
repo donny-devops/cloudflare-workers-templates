@@ -1,9 +1,10 @@
 /**
  * Local Commitlint plugin with custom rules.
  * Used by commitlint.config.js in this repository.
+ * ESM (compatible with package.json "type": "module").
  */
 
-module.exports = {
+export default {
   rules: {
     /**
      * Subject must start with a known imperative verb.
