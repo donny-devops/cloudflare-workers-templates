@@ -1,4 +1,4 @@
-# Configuration for actions/dependency-review-action@v4
+# Configuration for actions/dependency-review-action@v5
 # Referenced from .github/workflows/dependency-review.yml via the
 # `config-file` input. Keeping policy here (instead of inline in the
 # workflow) makes the license set easier to audit and update.
@@ -18,10 +18,3 @@ deny-licenses:
   - AGPL-3.0
   - AGPL-3.0-only
   - AGPL-3.0-or-later
-
-# CI-only tooling exempt from the copyleft ban above. These are GitHub
-# Actions referenced from workflows, not dependencies bundled into the
-# shipped product, so their AGPL licensing does not propagate to the
-# runtime artifact.
-allow-dependencies-licenses:
-  - pkg:githubactions/trufflesecurity/trufflehog
