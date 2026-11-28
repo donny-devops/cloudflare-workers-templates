@@ -1,5 +1,5 @@
 /**
- * Commitlint configuration with conventional commits + custom rule.
+ * Commitlint configuration with conventional commits + custom rules.
  *
  * Install:
  *   npm install --save-dev @commitlint/cli @commitlint/config-conventional
@@ -16,8 +16,7 @@ export default {
     {
       rules: {
         /**
-         * Custom rule: subject must start with an imperative verb.
-         * Rejects common past-tense or weak phrasing.
+         * Stricter custom rule: subject must start with a known imperative verb.
          */
         'imperative-subject': (parsed) => {
           const subject = (parsed.subject || '').trim();
@@ -26,17 +25,27 @@ export default {
             return [false, 'subject is empty'];
           }
 
-          const badStarters = [
-            /^(added|fixed|changed|updated|removed|deleted|created|implemented|refactored|improved|renamed)\b/i,
-            /^(was|were|is|are|has|have|had)\b/i,
-            /^(i |we |you |this |that )\b/i,
-          ];
-
-          const isBad = badStarters.some((regex) => regex.test(subject));
+          const allowed = /^(add|fix|update|remove|delete|create|implement|refactor|improve|align|rename|bump|set|enable|disable|support|drop|migrate|extract|simplify|optimize|document|test|build)\b/i;
 
           return [
-            !isBad,
-            'subject must start with an imperative verb (e.g. "add", "fix", "update", "align"). Avoid past tense ("added", "fixed") or weak phrasing.',
+            allowed.test(subject),
+            'subject must start with an allowed imperative verb (add, fix, update, remove, align, rename, ...)',
+          ];
+        },
+
+        /**
+         * Custom rule: encourage an issue/PR reference in body or footer.
+         * Set to warning (level 1) so it does not block commits.
+         */
+        'require-issue-ref': (parsed) => {
+          const text = `${parsed.body || ''}\n${parsed.footer || ''}`;
+          const hasRef =
+            /(closes|fixes|resolves|refs|see)\s+#\d+/i.test(text) ||
+            /#\d+/.test(text);
+
+          return [
+            hasRef,
+            'consider including an issue reference (e.g. "Fixes #123" or "#123") in the body or footer',
           ];
         },
       },
@@ -44,8 +53,9 @@ export default {
   ],
 
   rules: {
-    // Custom rule as error
-    'imperative-subject': [2, 'always'],
+    // Custom rules
+    'imperative-subject': [2, 'always'],       // error
+    'require-issue-ref': [1, 'always'],        // warning only
 
     // Length
     'header-max-length': [2, 'always', 100],
