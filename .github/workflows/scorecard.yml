@@ -18,9 +18,15 @@ jobs:
     name: Scorecard analysis
     runs-on: ubuntu-latest
     permissions:
+      # Required when publishing results (badge / API / code scanning)
       security-events: write
       id-token: write
+      # Private repos need these reads or GraphQL ListCommits fails with
+      # "Resource not accessible by integration".
       contents: read
+      issues: read
+      pull-requests: read
+      checks: read
       actions: read
       issues: read
       pull-requests: read
