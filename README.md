@@ -123,8 +123,9 @@ Unknown paths return `{ error: "Not Found" }` with status `404`. Wrong methods r
 
 - Multi-stage `Dockerfile` uses **`node:20-slim`** (Debian/glibc). Alpine/musl breaks `workerd` and `sharp`.
 - Build stage installs `python3`, `make`, and `g++` for native modules; production copies `node_modules` from the build stage (no second `npm ci`).
-- The image listens on **8787** via `npx wrangler dev --port 8787` as `appuser`.
-- `.github/workflows/docker-publish.yml` builds on `main`, `v*` tags, published GitHub releases, and `workflow_dispatch`, then pushes to `ghcr.io/<owner>/cloudflare-workers-templates` with SLSA provenance.
+- The image listens on **8787** on all interfaces via `npx wrangler dev --ip 0.0.0.0 --port 8787` as `appuser`, with a `HEALTHCHECK` on `/health`.
+- Run it locally: `docker build -t cf-workers-template . && docker run --rm -p 8787:8787 cf-workers-template`, then `curl http://localhost:8787/health`.
+- `.github/workflows/docker-publish.yml` builds on `v*` tags (including the tag release-please pushes) and `workflow_dispatch`, then pushes to `ghcr.io/<owner>/cloudflare-workers-templates` (artifact attestation on public repos).
 
 ## Releases
 

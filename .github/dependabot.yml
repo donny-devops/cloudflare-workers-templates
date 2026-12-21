@@ -16,6 +16,19 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Minor/patch updates travel together; each major gets its own PR so one
+      # breaking bump cannot block every other update (and the security fixes
+      # npm audit is waiting on).
       npm-all:
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # @cloudflare/vitest-pool-workers declares a peer range on vitest 4.x.
+      # Remove this once the pool supports the next vitest major.
+      - dependency-name: vitest
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/*"
+        update-types: ["version-update:semver-major"]

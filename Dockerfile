@@ -17,16 +17,27 @@ RUN npm run build
 FROM node:20-slim AS production
 WORKDIR /app
 
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser \
+    && chown appuser:appgroup /app
 
-COPY --from=build /app/package.json /app/package-lock.json ./
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/worker ./worker
-COPY --from=build /app/wrangler.jsonc ./
+# wrangler dev writes local state (.wrangler/) and its config/logs under $HOME,
+# so the app directory must be writable by the runtime user.
+ENV HOME=/app \
+    WRANGLER_SEND_METRICS=false
+
+COPY --from=build --chown=appuser:appgroup /app/package.json /app/package-lock.json ./
+COPY --from=build --chown=appuser:appgroup /app/node_modules ./node_modules
+COPY --from=build --chown=appuser:appgroup /app/dist ./dist
+COPY --from=build --chown=appuser:appgroup /app/worker ./worker
+COPY --from=build --chown=appuser:appgroup /app/wrangler.jsonc ./
 
 USER appuser
 
 EXPOSE 8787
 
-CMD ["npx", "wrangler", "dev", "--port", "8787"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+# --ip 0.0.0.0: wrangler dev binds to localhost by default, which is
+# unreachable through a published container port.
+CMD ["npx", "wrangler", "dev", "--ip", "0.0.0.0", "--port", "8787"]
