@@ -125,7 +125,7 @@ Unknown paths return `{ error: "Not Found" }` with status `404`. Wrong methods r
 - Build stage installs `python3`, `make`, and `g++` for native modules; production copies `node_modules` from the build stage (no second `npm ci`).
 - The image listens on **8787** on all interfaces via `npx wrangler dev --ip 0.0.0.0 --port 8787` as `appuser`, with a `HEALTHCHECK` on `/health`.
 - Run it locally: `docker build -t cf-workers-template . && docker run --rm -p 8787:8787 cf-workers-template`, then `curl http://localhost:8787/health`.
-- `.github/workflows/docker-publish.yml` builds on `v*` tags (including the tag release-please pushes) and `workflow_dispatch`, then pushes to `ghcr.io/<owner>/cloudflare-workers-templates` (artifact attestation on public repos).
+- `.github/workflows/docker-publish.yml` builds on `v*` tag pushes and `workflow_dispatch`, then pushes to `ghcr.io/<owner>/cloudflare-workers-templates` (artifact attestation on public repos). Tags that release-please creates with `GITHUB_TOKEN` do not start other workflows, so publish a release image by running the workflow manually (`workflow_dispatch`) on the release tag.
 
 ## Releases
 
